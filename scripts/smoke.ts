@@ -3,7 +3,6 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { memoryAudit } from "../src/audit.js";
 import { loadConfig } from "../src/config.js";
-import { assertPdftotext } from "../src/cv/extract.js";
 import { TtlCache } from "../src/hr/catalog.js";
 import { HrClient } from "../src/hr/client.js";
 import { addDays } from "../src/hr/dates.js";
@@ -14,7 +13,6 @@ const keys = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? 
 
 async function main() {
   const config = loadConfig();
-  await assertPdftotext();
   const hr = new HrClient({ credentials: config.hr, concurrency: config.limits.concurrency, timeoutMs: config.limits.requestTimeoutMs });
   const ctx = { hr, cache: new TtlCache(config.limits.cacheTtlMs), limits: config.limits, now: () => new Date() };
 

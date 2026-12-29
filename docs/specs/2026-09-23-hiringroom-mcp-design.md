@@ -74,8 +74,8 @@ Claude Code ──stdio──► hiringroom-mcp (node dist/index.js)
 - Required keys: `HR_CLIENT_ID`, `HR_CLIENT_SECRET`, `HR_USERNAME`, `HR_PASSWORD`.
 - Startup refuses to run (exit with a clear stderr message naming the problem, never the values) if:
   - the file is missing or readable by group/others (mode must be 600);
-  - any required key is missing or empty;
-  - `pdftotext` is not on `PATH`.
+  - any required key is missing or empty.
+- Desktop extension (amended 2026-11-26): when `HR_MCP_CREDENTIALS_FROM_ENV=1` (set only by `mcpb/manifest.json`), the four keys come from the process env, filled by Claude Desktop from the extension's settings (sensitive fields kept in the OS keychain), and no secrets file is read. Without the flag, HR_* env vars are ignored.
 - Limits (section 6) have defaults in `config.ts`, overridable by env.
 - Repo ships `.env.example`; `.env` is git-ignored.
 - The HiringRoom service user must be read-only in HiringRoom (operational requirement, not enforced by code).
@@ -209,7 +209,7 @@ scripts/smoke.ts    manual read-only run against the real API
 docs/specs/
 ```
 
-- Stack: Node 22, TypeScript, `@modelcontextprotocol/sdk`, `zod`, `vitest`, `undici`, `p-limit`, `mammoth` (DOCX), system `pdftotext` (poppler).
+- Stack: Node 22, TypeScript, `@modelcontextprotocol/sdk`, `zod`, `vitest`, `undici`, `p-limit`, `mammoth` (DOCX), `unpdf` (in-process pdf.js; replaced system `pdftotext` on 2026-11-26 so the desktop extension needs no poppler).
 - Install: `claude mcp add hiringroom -- node <path>/dist/index.js` (user or project scope); README documents it.
 - Git: local only until a remote is decided.
 

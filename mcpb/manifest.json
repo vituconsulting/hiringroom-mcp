@@ -1,0 +1,65 @@
+{
+  "manifest_version": "0.3",
+  "name": "hiringroom",
+  "display_name": "HiringRoom",
+  "version": "0.0.0",
+  "description": "Acceso de solo lectura a vacantes, postulantes, CVs y reportes de HiringRoom de Patagonia Resources.",
+  "author": {
+    "name": "Vitu"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/dist/index.js"
+      ],
+      "env": {
+        "HR_MCP_CREDENTIALS_FROM_ENV": "1",
+        "HR_CLIENT_ID": "${user_config.client_id}",
+        "HR_CLIENT_SECRET": "${user_config.client_secret}",
+        "HR_USERNAME": "${user_config.username}",
+        "HR_PASSWORD": "${user_config.password}"
+      }
+    }
+  },
+  "tools": [],
+  "user_config": {
+    "client_id": {
+      "type": "string",
+      "title": "Client ID",
+      "description": "client_id de la API de HiringRoom",
+      "required": true
+    },
+    "client_secret": {
+      "type": "string",
+      "title": "Client secret",
+      "description": "client_secret de la API de HiringRoom",
+      "sensitive": true,
+      "required": true
+    },
+    "username": {
+      "type": "string",
+      "title": "Usuario de servicio",
+      "description": "Email del usuario de HiringRoom de solo lectura",
+      "required": true
+    },
+    "password": {
+      "type": "string",
+      "title": "Contraseña",
+      "sensitive": true,
+      "required": true,
+      "description": "Contraseña del usuario de HiringRoom de solo lectura"
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32"
+    ],
+    "runtimes": {
+      "node": ">=22.0.0"
+    }
+  }
+}

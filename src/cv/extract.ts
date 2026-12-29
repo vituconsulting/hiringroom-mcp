@@ -1,26 +1,8 @@
-import { execFile } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { promisify } from "node:util";
 import mammoth from "mammoth";
-import { ConfigError } from "../config.js";
+import { extractText as pdfjsText } from "unpdf";
 import { InputError } from "../errors.js";
 
-const run = promisify(execFile);
-
 export type CvKind = "pdf" | "docx" | "otro";
-
-export async function assertPdftotext(): Promise<void> {
-  try {
-    await run("pdftotext", ["-v"]);
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-      throw new ConfigError("falta pdftotext en el PATH (macOS: brew install poppler; Windows: scoop install poppler)");
-    }
-    // pdftotext -v exits non-zero on some builds; being found is enough.
-  }
-}
 
 export function detectKind(bytes: Buffer): CvKind {
   if (bytes.subarray(0, 5).toString("latin1") === "%PDF-") return "pdf";
@@ -41,16 +23,10 @@ export function truncate(s: string, max: number): { texto: string; truncado: boo
   return s.length > max ? { texto: s.slice(0, max), truncado: true } : { texto: s, truncado: false };
 }
 
+// In-process pdf.js, so the desktop extension runs on machines without poppler installed.
 async function pdfText(bytes: Buffer): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "hrmcp-"));
-  try {
-    const file = join(dir, "cv.pdf");
-    await writeFile(file, bytes, { mode: 0o600 });
-    const { stdout } = await run("pdftotext", ["-enc", "UTF-8", file, "-"], { maxBuffer: 32 * 1024 * 1024 });
-    return stdout;
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+  const { text } = await pdfjsText(new Uint8Array(bytes), { mergePages: true });
+  return text;
 }
 
 export async function extractText(bytes: Buffer): Promise<string> {

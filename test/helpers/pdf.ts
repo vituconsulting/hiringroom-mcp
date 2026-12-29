@@ -1,4 +1,4 @@
-/** Builds a valid one-page PDF with ASCII `text` (enough for pdftotext). */
+/** Builds a valid one-page PDF with ASCII `text` (enough for pdf.js text extraction). */
 export function minimalPdf(text: string): Buffer {
   const content = `BT /F1 12 Tf 72 720 Td (${text}) Tj ET`;
   const objs = [
