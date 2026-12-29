@@ -5,13 +5,9 @@ import { minimalPdf } from "./helpers/pdf.js";
 const mammothMock = vi.fn(async () => ({ value: "Soldador   TIG\n\n\n\nNeuquén" }));
 vi.mock("mammoth", () => ({ default: { extractRawText: mammothMock } }));
 
-const { assertPdftotext, cleanText, detectKind, extractText, truncate } = await import("../src/cv/extract.js");
+const { cleanText, detectKind, extractText, truncate } = await import("../src/cv/extract.js");
 
 describe("cv extract", () => {
-  it("finds pdftotext", async () => {
-    await expect(assertPdftotext()).resolves.toBeUndefined();
-  });
-
   it("detects kinds by magic bytes", () => {
     expect(detectKind(Buffer.from("%PDF-1.7"))).toBe("pdf");
     expect(detectKind(Buffer.from([0x50, 0x4b, 0x03, 0x04, 0]))).toBe("docx");
@@ -20,6 +16,16 @@ describe("cv extract", () => {
 
   it("extracts PDF text", async () => {
     expect(await extractText(minimalPdf("Soldador calificado Neuquen"))).toContain("Soldador calificado Neuquen");
+  });
+
+  it("extracts PDF text without any system binary on the PATH", async () => {
+    const path = process.env.PATH;
+    process.env.PATH = "";
+    try {
+      expect(await extractText(minimalPdf("Operador de grua"))).toContain("Operador de grua");
+    } finally {
+      process.env.PATH = path;
+    }
   });
 
   it("extracts DOCX text via mammoth and cleans whitespace", async () => {

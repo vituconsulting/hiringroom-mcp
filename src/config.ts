@@ -78,9 +78,14 @@ export function defaultEnvFile(env: NodeJS.ProcessEnv = process.env): string {
   return env.HIRINGROOM_ENV_FILE ?? join(homedir(), ".config", "hiringroom-mcp", ".env");
 }
 
+export function auditDir(env: NodeJS.ProcessEnv = process.env): string {
+  return env.HR_MCP_AUDIT_DIR ?? join(homedir(), ".local", "state", "hiringroom-mcp");
+}
+
 export function parseEnvFile(text: string): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const raw of text.split(/\r?\n/)) {
+  // Some Windows editors start a UTF-8 file with a BOM, which would end up in the first key.
+  for (const raw of text.replace(/^\uFEFF/, "").split(/\r?\n/)) {
     const line = raw.trim();
     if (!line || line.startsWith("#")) continue;
     const i = line.indexOf("=");
@@ -93,8 +98,10 @@ export function parseEnvFile(text: string): Record<string, string> {
   return out;
 }
 
-export function loadConfig(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): Config {
-  const file = defaultEnvFile(env);
+/** Set by the desktop extension manifest, whose host keeps the secrets in the OS keychain and passes them as env vars. */
+export const CREDENTIALS_FROM_ENV = "HR_MCP_CREDENTIALS_FROM_ENV";
+
+function readSecretsFile(file: string, platform: NodeJS.Platform): Record<string, string> {
   let mode: number;
   try {
     mode = statSync(file).mode;
@@ -105,9 +112,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, platform: NodeJ
   if (platform !== "win32" && (mode & 0o077) !== 0) {
     throw new ConfigError(`permisos inseguros en ${file}: debe ser 600 (chmod 600 ${file})`);
   }
-  const vars = parseEnvFile(readFileSync(file, "utf8"));
-  const missing = REQUIRED.filter((k) => !vars[k]);
-  if (missing.length) throw new ConfigError(`faltan claves en ${file}: ${missing.join(", ")}`);
+  return parseEnvFile(readFileSync(file, "utf8"));
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): Config {
+  // Credentials come from the process env only when the extension opts in, so a stray HR_* var never overrides the file.
+  const fromEnv = env[CREDENTIALS_FROM_ENV] === "1";
+  const source = fromEnv ? "la configuración de la extensión" : defaultEnvFile(env);
+  const vars = fromEnv ? env : readSecretsFile(source, platform);
+  // An unfilled extension field arrives as the literal "${user_config.x}" placeholder.
+  const missing = REQUIRED.filter((k) => !vars[k] || vars[k]!.startsWith("${"));
+  if (missing.length) throw new ConfigError(`faltan claves en ${source}: ${missing.join(", ")}`);
 
   const limits: Limits = { ...DEFAULT_LIMITS };
   for (const key of Object.keys(LIMIT_ENV) as (keyof Limits)[]) {
@@ -121,12 +136,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, platform: NodeJ
 
   return {
     hr: {
-      clientId: vars.HR_CLIENT_ID,
-      clientSecret: vars.HR_CLIENT_SECRET,
-      username: vars.HR_USERNAME,
-      password: vars.HR_PASSWORD,
+      clientId: vars.HR_CLIENT_ID!,
+      clientSecret: vars.HR_CLIENT_SECRET!,
+      username: vars.HR_USERNAME!,
+      password: vars.HR_PASSWORD!,
     },
     limits,
-    auditDir: env.HR_MCP_AUDIT_DIR ?? join(homedir(), ".local", "state", "hiringroom-mcp"),
+    auditDir: auditDir(env),
   };
 }

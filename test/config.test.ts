@@ -76,3 +76,35 @@ describe("loadConfig", () => {
     }
   });
 });
+
+describe("loadConfig with credentials from the environment (desktop extension)", () => {
+  const CREDS = { HR_CLIENT_ID: "cid", HR_CLIENT_SECRET: "s3cr3t", HR_USERNAME: "api@x.com", HR_PASSWORD: "p4ss" };
+
+  it("reads credentials from env when HR_MCP_CREDENTIALS_FROM_ENV=1, with no secrets file", () => {
+    const cfg = loadConfig({ ...CREDS, HR_MCP_CREDENTIALS_FROM_ENV: "1", HIRINGROOM_ENV_FILE: "/nope/.env" });
+    expect(cfg.hr).toEqual({ clientId: "cid", clientSecret: "s3cr3t", username: "api@x.com", password: "p4ss" });
+  });
+
+  it("ignores credentials in env unless the flag is set", () => {
+    expect(() => loadConfig({ ...CREDS, HIRINGROOM_ENV_FILE: "/nope/.env" })).toThrow(/no se encontró/);
+  });
+
+  it("names missing or unsubstituted keys without leaking values", () => {
+    let err: unknown;
+    try {
+      loadConfig({
+        HR_MCP_CREDENTIALS_FROM_ENV: "1",
+        HR_CLIENT_ID: "cid",
+        HR_CLIENT_SECRET: "s3cr3t",
+        HR_USERNAME: "${user_config.username}",
+      });
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeInstanceOf(ConfigError);
+    expect((err as Error).message).toContain("HR_USERNAME");
+    expect((err as Error).message).toContain("HR_PASSWORD");
+    expect((err as Error).message).not.toContain("HR_CLIENT_ID");
+    expect((err as Error).message).not.toContain("s3cr3t");
+  });
+});

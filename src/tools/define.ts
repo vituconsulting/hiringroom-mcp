@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z, type ZodRawShape, type ZodTypeAny } from "zod";
 import type { Audit } from "../audit.js";
-import type { Limits } from "../config.js";
+import { ConfigError, type Limits } from "../config.js";
 import { AuthError, HrValidationError, InputError, NotFoundError, UpstreamError } from "../errors.js";
 import { logError } from "../log.js";
 import { compact, stripKeys, trimToSize } from "../shape/common.js";
@@ -29,6 +29,7 @@ export function enc(s: string): string {
 
 export function errorMessage(err: unknown): string {
   if (err instanceof InputError) return err.message;
+  if (err instanceof ConfigError) return `HiringRoom no está configurado en esta computadora: ${err.message}`;
   if (err instanceof AuthError) return "credenciales de HiringRoom inválidas, revisar .env";
   if (err instanceof NotFoundError) return err.message;
   if (err instanceof HrValidationError) return `HiringRoom rechazó el pedido: ${err.messages.join("; ")}`;
